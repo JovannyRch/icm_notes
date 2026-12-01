@@ -442,6 +442,14 @@ const CorteSemanalForm = ({
                                         {formatCurrency(fiftyPercent)}
                                     </span>
                                 </div>
+                                {/* La fila "Gastos extra" sólo aparece arriba cuando hasExtras: que falte no deja claro que
+                                    la renta no se está restando en ningún lado, así que aquí se dice en palabras. */}
+                                <p className="mt-1.5 text-xs text-fog">
+                                    {hasExtras
+                                        ? "Ya resta gasolina, luz y renta (lo capturado arriba)."
+                                        : "No resta gastos extra (renta, luz, gasolina): esta sucursal no los maneja aquí. Actívalo en Sucursales si quieres que sí se descuenten."}
+                                    {split && ` Ya incluye la división al 50% (${resultLabel}).`}
+                                </p>
                             </div>
                         </div>
                     </SectionCard>

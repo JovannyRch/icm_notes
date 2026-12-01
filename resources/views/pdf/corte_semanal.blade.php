@@ -93,6 +93,9 @@
                     <tr><td>− Gastos extra:</td><td class="num">{{ format_currency($extra) }}</td></tr>
                     @endif
                     <tr class="total"><td>{{ $split ? '50%:' : 'Utilidad:' }}</td><td class="num {{ $result < 0 ? 'negative' : '' }}">{{ format_currency($result) }}</td></tr>
+                    @unless ($extras)
+                    <tr><td colspan="2" style="border: none; font-size: 10px; color: #666; padding-top: 4px;">No resta gastos extra (renta, luz, gasolina): esta sucursal no los maneja aquí.</td></tr>
+                    @endunless
                 </table>
             </td>
         </tr>
