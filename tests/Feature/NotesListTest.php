@@ -85,6 +85,26 @@ class NotesListTest extends TestCase
             ->where('withBalance', true)->has('pagination.data', 1)->where('pagination.data.0.folio', '11')->where('totals.balance', 500));
     }
 
+    /**
+     * "Pendientes de entrega (todas)" agrupa los sub-estatus de "aún no se entrega" en un clic.
+     * El cliente pidió esto explícitamente: tenía que probar "pagado por enviar", "a cuenta por
+     * enviar", "pendiente"… uno por uno y se le podía olvidar alguno.
+     */
+    public function test_pending_delivery_filter_groups_every_not_yet_delivered_substatus(): void
+    {
+        $this->note('1', 500, 500, ['delivery_status' => 'entregado_a_cliente']); // ya se entregó: no cuenta
+        $this->note('2', 500, 500, ['delivery_status' => 'pagado_x_enviar']);
+        $this->note('3', 500, 0, ['delivery_status' => 'acuenta_x_enviar']);
+        $this->note('4', 500, 500, ['delivery_status' => 'pagador_x_recoger']);
+        $this->note('5', 500, 0, ['delivery_status' => 'acuenta_x_recoger']);
+        $this->note('6', 500, 0, ['delivery_status' => 'pendiente']);
+        $this->note('7', 500, 0, ['delivery_status' => 'pendiente', 'status' => 'canceled']); // cancelada: no cuenta
+
+        $this->list(['delivery_status' => 'PENDING_DELIVERY'])->assertInertia(fn ($page) => $page
+            ->has('pagination.data', 5)
+            ->where('totals.count', 5));
+    }
+
     public function test_sort_options(): void
     {
         $this->note('2', 500, 0);

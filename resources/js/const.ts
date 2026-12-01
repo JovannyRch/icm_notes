@@ -37,6 +37,19 @@ export const DELIVERY_STATUS_MAP: Record<string, string> = {
     pendiente: "Pendiente",
 };
 
+/**
+ * Valor sintético para el filtro de Notas: agrupa en un clic todo lo que todavía no se
+ * le ha entregado al cliente (ni cancelado ni ya entregado), para no tener que probar
+ * "Pagado por enviar", "A cuenta por enviar", "Pendiente"… uno por uno y que se le
+ * olvide alguno. El servidor lo expande (`Note::PENDING_DELIVERY_STATUSES`).
+ */
+export const PENDING_DELIVERY_FILTER_VALUE = "PENDING_DELIVERY";
+
+export const DELIVERY_STATUS_FILTER_MAP: Record<string, string> = {
+    [PENDING_DELIVERY_FILTER_VALUE]: "Pendientes de entrega (todas)",
+    ...DELIVERY_STATUS_MAP,
+};
+
 export const SUPPLIED_STATUS_OPTIONS = [
     { value: "enviado_a_domicilio", label: "Enviado a domicilio" },
     { value: "enviado_a_sucursal", label: "Enviado a sucursal" },

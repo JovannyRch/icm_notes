@@ -11,6 +11,13 @@ class Note extends Model
 
     public const SOURCE_NOTA = 'nota';
 
+    /**
+     * delivery_status que significan "todavía no se le entrega al cliente" (ni cancelada, ni ya
+     * entregada). Usado por el filtro "Pendientes de entrega (todas)" de la lista de Notas, para
+     * no tener que probar cada uno de estos a mano (`resources/js/const.ts`'s `PENDING_DELIVERY_FILTER_VALUE`).
+     */
+    public const PENDING_DELIVERY_STATUSES = ['pagado_x_enviar', 'pagador_x_recoger', 'acuenta_x_enviar', 'acuenta_x_recoger', 'pendiente'];
+
     protected $fillable = [
         'folio',
         'customer',

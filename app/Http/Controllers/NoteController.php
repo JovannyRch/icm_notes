@@ -405,7 +405,14 @@ class NoteController extends Controller
                 ->orWhere('customer_phone', $like, '%'.$query.'%')))
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($purchase_status, fn ($q) => $q->where('purchase_status', $purchase_status))
-            ->when($delivery_status, fn ($q) => $q->where('delivery_status', $delivery_status))
+            // "PENDING_DELIVERY" (sentinel del filtro, ver Note::PENDING_DELIVERY_STATUSES) agrupa
+            // todos los sub-estatus de "aún no se entrega" en un solo clic, en vez de uno a uno.
+            // Una nota cancelada nunca cuenta como "pendiente de entrega" aunque su delivery_status
+            // no se haya actualizado a "cancelado" (igual que en todo el resto de la app, status y
+            // delivery_status no siempre se mueven juntos).
+            ->when($delivery_status, fn ($q) => $delivery_status === 'PENDING_DELIVERY'
+                ? $q->whereIn('delivery_status', Note::PENDING_DELIVERY_STATUSES)->where('status', '!=', 'canceled')
+                : $q->where('delivery_status', $delivery_status))
             ->when($withBalance, fn ($q) => $q->where('balance', '>', 0.009)->whereNot('status', 'canceled')->whereNot('delivery_status', 'cancelado'))
             // Rangos sobre la columna `date` (no whereDate/whereMonth: no usan índice en Postgres).
             ->when($this->dateRange($date), fn ($q, $between) => $q->whereBetween('date', $between));
