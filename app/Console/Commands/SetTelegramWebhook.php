@@ -25,7 +25,14 @@ class SetTelegramWebhook extends Command
             return self::FAILURE;
         }
 
-        $url = $this->argument('url') ?: route('telegram.webhook');
+        // Telegram sólo acepta HTTPS; en la consola route() arma la URL con APP_URL, que puede venir en http.
+        $url = preg_replace('#^http://#', 'https://', $this->argument('url') ?: route('telegram.webhook'));
+        if (in_array(parse_url($url, PHP_URL_HOST), ['localhost', '127.0.0.1'], true)) {
+            $this->error("La URL es {$url}: pon el dominio real en APP_URL o pásalo al comando, p. ej. php artisan telegram:webhook https://tu-dominio/api/telegram/webhook");
+
+            return self::FAILURE;
+        }
+
         $response = Http::post("https://api.telegram.org/bot{$token}/setWebhook", [
             'url' => $url,
             'secret_token' => $secret,
