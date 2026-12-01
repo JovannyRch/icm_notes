@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\FiltersByDateRange;
 use App\Models\Branch;
 use App\Models\Note;
 use App\Models\NotePayment;
 use App\Models\NoteProduct;
 use App\Services\CortePaymentsService;
-use Carbon\Carbon;
 use App\Services\NoteStockService;
 use App\Services\StockService;
 use App\Support\CorteCosts;
@@ -17,6 +17,8 @@ use Inertia\Inertia;
 
 class NoteController extends Controller
 {
+    use FiltersByDateRange;
+
     /**
      * Show the form for creating a new resource.
      */
@@ -295,7 +297,9 @@ class NoteController extends Controller
                     'date' => businessToday(),
                     'cash' => $data['method'] === 'cash' ? $amount : 0,
                     'card' => str_starts_with($data['method'], 'card') ? $amount : 0,
-                    'card_type' => match ($data['method']) { 'card_credito' => 'credito', 'card_debito' => 'debito', default => null },
+                    'card_type' => match ($data['method']) {
+                        'card_credito' => 'credito', 'card_debito' => 'debito', default => null
+                    },
                     'transfer' => $data['method'] === 'transfer' ? $amount : 0,
                     'position' => (int) $note->payments()->max('position') + 1,
                     'description' => 'Cobro desde el dashboard',
@@ -405,47 +409,6 @@ class NoteController extends Controller
             ->when($withBalance, fn ($q) => $q->where('balance', '>', 0.009)->whereNot('status', 'canceled')->whereNot('delivery_status', 'cancelado'))
             // Rangos sobre la columna `date` (no whereDate/whereMonth: no usan índice en Postgres).
             ->when($this->dateRange($date), fn ($q, $between) => $q->whereBetween('date', $between));
-    }
-
-    /**
-     * [desde, hasta] del periodo de la lista en fechas del negocio (México); null = todo el tiempo.
-     * CUSTOM toma ?desde= y ?hasta= (si falta una, es un solo día; si vienen al revés, se voltean).
-     */
-    private function dateRange(?string $date): ?array
-    {
-        $now = now(config('app.business_timezone'));
-        $range = fn ($from, $to) => [$from->toDateString(), $to->toDateString()];
-
-        if ($date === 'CUSTOM') {
-            $parse = function ($value) {
-                try {
-                    return $value ? \Carbon\Carbon::createFromFormat('Y-m-d', $value)->startOfDay() : null;
-                } catch (\Throwable) {
-                    return null;
-                }
-            };
-            $from = $parse(request('desde'));
-            $to = $parse(request('hasta'));
-            if (! $from && ! $to) {
-                return null;
-            }
-            $from ??= $to;
-            $to ??= $from;
-
-            return $from->gt($to) ? $range($to, $from) : $range($from, $to);
-        }
-
-        return match ($date) {
-            'TODAY' => $range($now, $now),
-            'YESTERDAY' => $range($now->copy()->subDay(), $now->copy()->subDay()),
-            'THIS_WEEK' => $range($now->copy()->startOfWeek(Carbon::MONDAY), $now->copy()->endOfWeek(Carbon::SUNDAY)),
-            'LAST_WEEK' => $range($now->copy()->subWeek()->startOfWeek(Carbon::MONDAY), $now->copy()->subWeek()->endOfWeek(Carbon::SUNDAY)),
-            'THIS_MONTH' => $range($now->copy()->startOfMonth(), $now->copy()->endOfMonth()),
-            'LAST_MONTH' => $range($now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()),
-            'THIS_YEAR' => $range($now->copy()->startOfYear(), $now->copy()->endOfYear()),
-            'LAST_YEAR' => $range($now->copy()->subYear()->startOfYear(), $now->copy()->subYear()->endOfYear()),
-            default => null,
-        };
     }
 
     private function sortNotes($notes, string $sort)

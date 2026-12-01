@@ -17,6 +17,7 @@ import { FaFileExcel, FaFilePdf } from "react-icons/fa6";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import Datepicker, { DateValueType } from "react-tailwindcss-datepicker";
 import { Corte } from "@/types/Corte";
+import { Note } from "@/types/Note";
 import { formatCurrency } from "@/helpers/formatters";
 import dayjs from "dayjs";
 
@@ -66,6 +67,9 @@ function getMonthNameInSpanish(monthIndex: number) {
     ];
     return months[monthIndex];
 }
+
+/** Igual que `cleanNotes()` en Cortes/Form.tsx: una nota cancelada nunca cuenta, en ningún reporte. */
+const cleanNotes = (notes: Note[]) => notes.filter((note) => note?.delivery_status !== "cancelado" && note?.status !== "canceled");
 
 function calculateTotal<T extends Record<string, any>>(
     items: T[],
@@ -124,14 +128,17 @@ const CorteSemanalForm = ({
     useAlerts(flash);
 
     const [cortesWithTotals, setCortesWithTotals] = useState(() => {
-        return cortes.map((corte) => ({
-            ...corte,
-            balance_total: calculateTotal(corte.notes, "balance"),
-            material_total: calculateTotal(corte.notes, "purchase_total") as
-                | number
-                | string,
-            date: formatDate(corte.date),
-        }));
+        return cortes.map((corte) => {
+            const notes = cleanNotes(corte.notes);
+            return {
+                ...corte,
+                balance_total: calculateTotal(notes, "balance"),
+                material_total: calculateTotal(notes, "purchase_total") as
+                    | number
+                    | string,
+                date: formatDate(corte.date),
+            };
+        });
     });
 
     const isDetail = !!corteSemanal;

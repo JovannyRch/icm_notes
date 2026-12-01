@@ -224,12 +224,15 @@ class StockEntryController extends Controller
     }
 
     /**
-     * Crea las partidas con su costo, IVA y extra (el extra global de la sucursal manda), guarda
-     * el total y, si se pidió, los costos nuevos en el catálogo. No mueve inventario.
+     * Crea las partidas con su costo, IVA y extra, guarda el total y, si se pidió, los
+     * costos nuevos en el catálogo. No mueve inventario.
+     *
+     * El extra global de la sucursal sólo prellena la sugerencia en el formulario (ver
+     * `addProduct`/`defaultExtraFor` en Form.tsx); el proveedor real de esta compra puede
+     * cobrar distinto, así que aquí se guarda tal cual lo capturado, igual que costo e IVA.
      */
     private function saveItems(StockEntry $entry, array $validated, Branch $branch): void
     {
-        $globalExtra = $branch->extra_percentage;
         $products = Product::whereIn('id', collect($validated['items'])->pluck('product_id'))->get()->keyBy('id');
         $total = 0.0;
 
@@ -238,8 +241,7 @@ class StockEntryController extends Controller
             $quantity = round((float) $item['quantity'], 2);
             $cost = round((float) $item['cost'], 2);
             $iva = round((float) ($item['iva'] ?? 0), 2);
-            // El extra global manda, salvo en los productos marcados "sin extra global" (esos llevan el que se capture).
-            $extra = $globalExtra !== null && ! $product->skip_global_extra ? (float) $globalExtra : round((float) ($item['extra'] ?? 0), 2);
+            $extra = round((float) ($item['extra'] ?? 0), 2);
             $subtotal = StockEntryItem::subtotalFor($cost, $quantity, $iva, $extra);
             $total += $subtotal;
 
@@ -262,7 +264,7 @@ class StockEntryController extends Controller
                 $changes = array_filter([
                     'cost' => abs($cost - (float) $product->cost) >= 0.005 ? $cost : null,
                     'iva' => abs($iva - (float) $product->iva) >= 0.005 ? $iva : null,
-                    'extra' => ($globalExtra === null || $product->skip_global_extra) && abs($extra - (float) $product->extra) >= 0.005 ? $extra : null,
+                    'extra' => abs($extra - (float) $product->extra) >= 0.005 ? $extra : null,
                 ], fn ($v) => $v !== null);
                 if ($changes) {
                     Log::info('Costo actualizado desde nota de entrada', ['product_id' => $product->id, 'antes' => $product->only(array_keys($changes)), 'ahora' => $changes, 'entrada' => $entry->id]);

@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HeldSaleController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PdfController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImportController;
@@ -104,6 +105,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('can:notes.view')->group(function () {
         Route::get('/notas', [NoteController::class, 'index'])->name('notas');
         Route::get('/api/notes/status/pending', [NoteController::class, 'getPendingNotes']);
+        // Pagos: cada abono/pago por su cuenta (no por nota), para cuadrar contra el banco.
+        Route::get('/pagos', [PaymentController::class, 'index'])->name('payments.index');
     });
 
     Route::middleware('can:notes.manage')->group(function () {

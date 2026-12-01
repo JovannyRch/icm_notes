@@ -26,6 +26,7 @@ import {
     LuStore,
     LuUser,
     LuUsers,
+    LuWallet,
     LuX,
 } from "react-icons/lu";
 import { useLocalStorage } from "usehooks-ts";
@@ -44,6 +45,7 @@ export default function Authenticated({ header, children }: PropsWithChildren<{ 
         can("dashboard.view") && { label: "Dashboard", href: route("dashboard"), active: route().current("dashboard"), icon: LuLayoutDashboard },
         can("sales.create") && { label: "Caja", href: route("caja"), active: route().current("caja*"), icon: LuShoppingCart },
         can("notes.view") && { label: "Notas", href: route("notas", { date: filterDate }), active: route().current("notas"), icon: LuFileText },
+        can("notes.view") && { label: "Pagos", href: route("payments.index"), active: route().current("payments.index"), icon: LuWallet },
         can("products.manage") && { label: "Productos", href: route("products"), active: route().current("products"), icon: LuPackage },
         can("stock.manage") && { label: "Entradas", href: route("stock-entries.index"), active: route().current("stock-entries.*"), icon: LuPackagePlus },
         // Cajero: el corte del día (el dueño llega a cortes desde Notas).

@@ -117,7 +117,14 @@ class StockEntryTest extends TestCase
         $this->assertEquals(200, $b->fresh()->cost);
     }
 
-    public function test_branch_global_extra_wins_and_new_costs_can_update_the_catalog(): void
+    /**
+     * El extra global de la sucursal sólo es la sugerencia que prellena el formulario
+     * (Form.tsx): el extra real de esta compra lo decide quien captura la nota, porque
+     * varía por proveedor (un cliente pidió esto explícitamente: algunos proveedores
+     * cobran 4, 5 o 6% y antes había que marcar el producto como "sin extra global" en
+     * otra pantalla cada vez sólo para poder escribir el % real).
+     */
+    public function test_submitted_extra_is_kept_even_with_branch_global_extra_set_and_can_update_the_catalog(): void
     {
         $this->branch->update(['extra_percentage' => 5]);
         $a = $this->product();
@@ -130,10 +137,10 @@ class StockEntryTest extends TestCase
 
         $entry = StockEntry::with('items')->sole();
         $this->assertSame('paid', $entry->status);
-        $this->assertEquals(5, $entry->items[0]->extra, 'el extra global de la sucursal manda');
-        $this->assertEquals(round(2 * 350 * 1.16 * 1.05, 2), $entry->total);
+        $this->assertEquals(50, $entry->items[0]->extra, 'el global sólo sugiere en el formulario, no se impone aquí');
+        $this->assertEquals(round(2 * 350 * 1.16 * 1.50, 2), $entry->total);
         $this->assertEquals(350, $a->fresh()->cost);
-        $this->assertEquals(0, $a->fresh()->extra, 'con extra global no se toca el extra del producto');
+        $this->assertEquals(50, $a->fresh()->extra, 'con update_catalog el extra capturado sí se guarda en el producto');
     }
 
     public function test_list_is_scoped_to_the_branch_with_totals_and_filters(): void

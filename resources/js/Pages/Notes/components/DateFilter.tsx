@@ -20,15 +20,16 @@ const rangeText = ([from, to]: [string, string]) => {
 };
 
 /**
- * Filtro de fecha de la lista de notas: periodos rápidos (Hoy, Ayer, esta semana…) o un
- * rango propio (?date=CUSTOM&desde=&hasta=). La píldora muestra las fechas exactas que
- * aplicó el servidor (`dateRange`). El periodo rápido se recuerda por sucursal.
+ * Filtro de fecha de una lista (notas, pagos…): periodos rápidos (Hoy, Ayer, esta semana…)
+ * o un rango propio (?date=CUSTOM&desde=&hasta=). La píldora muestra las fechas exactas que
+ * aplicó el servidor (`dateRange`). El periodo rápido se recuerda por sucursal y por pantalla
+ * (`storageKey`), para que elegir "Este mes" en Pagos no cambie lo que ve Notas.
  */
-const DateFilter = () => {
+const DateFilter = ({ routeName = "notas", storageKey = "date-filter" }: { routeName?: string; storageKey?: string }) => {
     const { currentBranchId } = useBranch();
     const { dateRange } = usePage<PageProps<{ dateRange: [string, string] | null }>>().props;
     const params = route().params as Record<string, string>;
-    const [stored, setStored] = useLocalStorage(`date-filter-${currentBranchId}`, "THIS_WEEK");
+    const [stored, setStored] = useLocalStorage(`${storageKey}-${currentBranchId}`, "THIS_WEEK");
     const current = params.date ?? stored;
 
     const [customOpen, setCustomOpen] = useState(false);
@@ -44,7 +45,7 @@ const DateFilter = () => {
         delete next.page;
         delete next.desde;
         delete next.hasta;
-        router.get(route("notas"), { ...next, date, ...extra });
+        router.get(route(routeName), { ...next, date, ...extra });
     };
 
     const label = current === "CUSTOM" ? "Fechas" : DATE_FILTERS_VALUES[current as Preset] ?? "Esta semana";
