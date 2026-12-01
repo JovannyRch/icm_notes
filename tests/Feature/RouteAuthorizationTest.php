@@ -24,7 +24,9 @@ class RouteAuthorizationTest extends TestCase
     ];
 
     /** Rutas públicas a propósito. */
-    private const PUBLIC = ['/', 'login', 'up', 'storage/{path}', 'sanctum/csrf-cookie'];
+    private const PUBLIC = ['/', 'login', 'up', 'storage/{path}', 'sanctum/csrf-cookie',
+        'telegram.webhook', // lo autentica el secreto de Telegram en un header y la lista de chats
+    ];
 
     private function appRoutes(): array
     {
