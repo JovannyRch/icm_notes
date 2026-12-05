@@ -23,6 +23,8 @@ class CashierCorteTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // El cajero sólo ve los cortes de la semana en curso: "hoy" es el día de la nota.
+        $this->travelTo(now()->setDate(2026, 9, 10)->setTime(18, 0));
         $this->a = Branch::create(['name' => 'A']);
         $this->b = Branch::create(['name' => 'B']);
         $this->note = Note::create(['folio' => '10', 'date' => '2026-09-10', 'branch_id' => $this->a->id, 'purchase_total' => 777.77, 'sale_total' => 1000,

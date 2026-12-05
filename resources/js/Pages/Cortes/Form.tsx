@@ -40,6 +40,9 @@ interface Props extends PageProps {
     branch: Branch;
     corte?: Corte;
     date: string;
+    /** Cajero sin cortes.history: sólo puede elegir días de la semana en curso. */
+    minDate?: string | null;
+    maxDate?: string | null;
 }
 
 const cleanNotes = (notes: Note[]) => {
@@ -174,6 +177,8 @@ const CorteForm = ({
     corte,
     flash,
     date,
+    minDate,
+    maxDate,
 }: Props) => {
     const isDetail = !!corte;
 
@@ -354,6 +359,13 @@ const CorteForm = ({
         next.setDate(next.getDate() + days);
         goToDate(next);
     };
+    // Fuera de la semana el servidor responde 403: no se ofrece navegar hacia allá.
+    const isoDay = (value: Date) => formatDate(value, "yyyy-MM-dd");
+    const canShift = (days: number) => {
+        const next = new Date(selectedDate);
+        next.setDate(next.getDate() + days);
+        return (!minDate || isoDay(next) >= minDate) && (!maxDate || isoDay(next) <= maxDate);
+    };
     const longDay = capitalize(formatDate(selectedDate, "EEEE d 'de' MMMM 'de' yyyy", { locale: es }));
     const canceledCount = notes.length - activeNotes;
 
@@ -396,8 +408,9 @@ const CorteForm = ({
                                     <button
                                         type="button"
                                         onClick={() => shiftDay(-1)}
+                                        disabled={!canShift(-1)}
                                         aria-label="Día anterior"
-                                        className="flex items-center justify-center w-8 h-8 text-steel hover:bg-paper"
+                                        className="flex items-center justify-center w-8 h-8 text-steel hover:bg-paper disabled:opacity-40 disabled:hover:bg-transparent"
                                     >
                                         <LuChevronLeft className="w-4 h-4" />
                                     </button>
@@ -407,13 +420,16 @@ const CorteForm = ({
                                         className="block h-8 px-2 text-sm text-center bg-white border-0 border-x border-ash w-[118px] focus:ring-0"
                                         selected={selectedDate}
                                         onSelect={(picked) => picked && goToDate(picked)}
+                                        minDate={minDate ? new Date(minDate + "T00:00") : undefined}
+                                        maxDate={maxDate ? new Date(maxDate + "T00:00") : undefined}
                                         aria-label="Fecha del corte"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => shiftDay(1)}
+                                        disabled={!canShift(1)}
                                         aria-label="Día siguiente"
-                                        className="flex items-center justify-center w-8 h-8 text-steel hover:bg-paper"
+                                        className="flex items-center justify-center w-8 h-8 text-steel hover:bg-paper disabled:opacity-40 disabled:hover:bg-transparent"
                                     >
                                         <LuChevronRight className="w-4 h-4" />
                                     </button>

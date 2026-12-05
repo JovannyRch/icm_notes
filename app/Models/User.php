@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -90,6 +91,34 @@ class User extends Authenticatable
     public function canSeeCorteCosts(): bool
     {
         return ! $this->isCashier() && $this->can('costs.view');
+    }
+
+    /**
+     * Semana de cortes a la que está limitado (lunes a domingo, hora del negocio), o null si
+     * ve cualquier fecha. Sin `cortes.history` el cajero sólo ve y hace los cortes de la
+     * semana en curso; el dueño siempre lo tiene.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function corteWeek(): ?array
+    {
+        if ($this->can('cortes.history')) {
+            return null;
+        }
+        $today = now(config('app.business_timezone'));
+
+        return [
+            $today->copy()->startOfWeek(Carbon::MONDAY)->toDateString(),
+            $today->copy()->endOfWeek(Carbon::SUNDAY)->toDateString(),
+        ];
+    }
+
+    public function canSeeCorteDate(string $date): bool
+    {
+        $week = $this->corteWeek();
+        $date = substr($date, 0, 10);
+
+        return $week === null || ($date >= $week[0] && $date <= $week[1]);
     }
 
     /**

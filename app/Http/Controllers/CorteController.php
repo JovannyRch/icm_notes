@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Corte;
 use App\Services\CortePaymentsService;
 use App\Support\CorteCosts;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -18,13 +19,16 @@ class CorteController extends Controller
     public function index()
     {
         $branch = Branch::find(currentBranchId());
-        $filter = request('filter') ?? 'THIS_MONTH';
+        // Sin cortes.history (cajero) sólo existe la semana en curso, pida el periodo que pida.
+        $week = request()->user()->corteWeek();
+        $filter = $week ? 'THIS_WEEK' : (request('filter') ?? 'THIS_MONTH');
         // El mes y el año del negocio (México), no los del servidor en UTC.
         $today = now(config('app.business_timezone'));
         $lastMonth = $today->copy()->subMonthNoOverflow();
 
         $query = Corte::where('branch_id', $branch->id);
         match ($filter) {
+            'THIS_WEEK' => $query->whereBetween('date', $week ?? [$today->copy()->startOfWeek(Carbon::MONDAY)->toDateString(), $today->copy()->endOfWeek(Carbon::SUNDAY)->toDateString()]),
             'LAST_MONTH' => $query->whereBetween('date', [$lastMonth->copy()->startOfMonth()->toDateString(), $lastMonth->copy()->endOfMonth()->toDateString()]),
             'THIS_YEAR' => $query->whereBetween('date', [$today->copy()->startOfYear()->toDateString(), $today->copy()->endOfYear()->toDateString()]),
             'LAST_YEAR' => $query->whereBetween('date', [$today->copy()->subYear()->startOfYear()->toDateString(), $today->copy()->subYear()->endOfYear()->toDateString()]),
@@ -49,6 +53,7 @@ class CorteController extends Controller
             'branch' => $branch,
             'pagination' => $cortes,
             'filter' => $filter,
+            'weekOnly' => $week !== null,
             'totals' => [
                 'count' => (int) $totals->count,
                 'sale' => (float) $totals->sale,
@@ -71,6 +76,8 @@ class CorteController extends Controller
         $branch_id = currentBranchId();
         $branch = Branch::find($branch_id);
         $date = $request->input('date') ?? businessToday();
+        abort_unless($request->user()->canSeeCorteDate($date), 403, 'Sólo puedes ver y hacer los cortes de esta semana.');
+        $week = $request->user()->corteWeek();
 
         $data = $cortePayments->forBranchAndDate((int) $branch->id, $date);
 
@@ -81,6 +88,8 @@ class CorteController extends Controller
             'previous_payments' => $data['previous_payments'],
             'branch' => $branch,
             'date' => $date,
+            'minDate' => $week[0] ?? null,
+            'maxDate' => $week[1] ?? null,
         ]);
     }
 
@@ -107,6 +116,7 @@ class CorteController extends Controller
             ]);
 
             abort_unless($request->user()->canAccessBranch((int) $data['branch_id']), 403, 'No tienes acceso a esa sucursal.');
+            abort_unless($request->user()->canSeeCorteDate($data['date']), 403, 'Sólo puedes ver y hacer los cortes de esta semana.');
 
             $data['expenses'] = json_decode($data['expenses'], true);
             // El total de compra de cada nota sale de la base, no del navegador (el cajero no lo tiene).
@@ -133,6 +143,7 @@ class CorteController extends Controller
     public function show(Request $request, Corte $corte)
     {
         abort_unless($request->user()->canAccessBranch((int) $corte->branch_id), 403, 'No tienes acceso a esa sucursal.');
+        abort_unless($request->user()->canSeeCorteDate((string) $corte->date), 403, 'Sólo puedes ver los cortes de esta semana.');
 
         $date = $corte->date;
         $branch = Branch::find($corte->branch_id);

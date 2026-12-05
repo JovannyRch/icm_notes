@@ -26,6 +26,8 @@ interface CortesProps extends PageProps {
     branch: Branch;
     pagination: any;
     filter: string;
+    /** Cajero sin cortes.history: el servidor sólo le da la semana en curso. */
+    weekOnly: boolean;
     totals: Totals;
     repeatedDates: string[];
     today: string;
@@ -34,6 +36,7 @@ interface CortesProps extends PageProps {
 
 // Mismos valores que entiende CorteController@index (?filter=).
 const PERIODS: Record<string, string> = {
+    THIS_WEEK: "Esta semana",
     THIS_MONTH: "Este mes",
     LAST_MONTH: "Mes anterior",
     THIS_YEAR: "Este año",
@@ -52,7 +55,7 @@ const Stat = ({ label, value, emphasis = false, tone }: { label: string; value: 
     </div>
 );
 
-const CortesIndex = ({ branch, pagination, filter, totals, repeatedDates, today, todayCorteId, flash }: CortesProps) => {
+const CortesIndex = ({ branch, pagination, filter, weekOnly, totals, repeatedDates, today, todayCorteId, flash }: CortesProps) => {
     useAlerts(flash);
     const can = useCan();
     const cortes: Corte[] = pagination.data;
@@ -112,13 +115,17 @@ const CortesIndex = ({ branch, pagination, filter, totals, repeatedDates, today,
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <SegmentedControl.Root value={PERIODS[filter] ? filter : "THIS_MONTH"} onValueChange={setPeriod}>
-                    {Object.entries(PERIODS).map(([value, label]) => (
-                        <SegmentedControl.Item key={value} value={value}>
-                            {label}
-                        </SegmentedControl.Item>
-                    ))}
-                </SegmentedControl.Root>
+                {weekOnly ? (
+                    <span className="text-sm font-medium text-steel">Cortes de esta semana (lunes a domingo)</span>
+                ) : (
+                    <SegmentedControl.Root value={PERIODS[filter] ? filter : "THIS_MONTH"} onValueChange={setPeriod}>
+                        {Object.entries(PERIODS).map(([value, label]) => (
+                            <SegmentedControl.Item key={value} value={value}>
+                                {label}
+                            </SegmentedControl.Item>
+                        ))}
+                    </SegmentedControl.Root>
+                )}
                 {todayCorteId && (
                     <Button variant="outline" color="gray" onClick={() => router.visit(route("cortes.new"))}>
                         <LuPlus />

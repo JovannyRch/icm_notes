@@ -548,6 +548,7 @@ class NoteController extends Controller
     public function getNotesByDate($branch, $date, CortePaymentsService $cortePayments)
     {
         abort_unless(request()->user()->canAccessBranch((int) $branch), 403, 'No tienes acceso a esa sucursal.');
+        abort_unless(request()->user()->canSeeCorteDate($date), 403, 'Sólo puedes ver los cortes de esta semana.');
         $data = $cortePayments->forBranchAndDate((int) $branch, $date);
         if (! request()->user()->canSeeCorteCosts()) {
             $data['notes'] = CorteCosts::strip($data['notes']);

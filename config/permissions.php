@@ -39,6 +39,7 @@ return [
         'stock.view' => ['label' => 'Ver existencias', 'group' => 'Caja', 'cashier' => true, 'default' => true],
         'products.view' => ['label' => 'Ver el catálogo de productos (sin costos)', 'group' => 'Caja', 'cashier' => true, 'default' => true],
         'cortes.create' => ['label' => 'Hacer el corte del día de su sucursal (sin ver compras)', 'group' => 'Caja', 'cashier' => true, 'default' => true],
+        'cortes.history' => ['label' => 'Ver y hacer cortes de semanas anteriores (sin él, sólo la semana en curso)', 'group' => 'Caja', 'cashier' => true, 'default' => false],
 
         // Operación del negocio (owner)
         'dashboard.view' => ['label' => 'Dashboard y reportes', 'group' => 'Negocio'],

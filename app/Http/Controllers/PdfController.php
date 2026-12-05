@@ -17,6 +17,7 @@ class PdfController extends Controller
     public function exportCorte(Corte $corte)
     {
         abort_unless(request()->user()->canAccessBranch((int) $corte->branch_id), 403, 'No tienes acceso a esa sucursal.');
+        abort_unless(request()->user()->canSeeCorteDate((string) $corte->date), 403, 'Sólo puedes ver los cortes de esta semana.');
         $branch = $corte->branch;
 
         $branch_name = $this->formatBranchName($branch->name);
